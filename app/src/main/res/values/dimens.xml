@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="space_sm">8dp</dimen>
+    <dimen name="space_md">12dp</dimen>
+    <dimen name="space_lg">16dp</dimen>
+    <dimen name="space_xl">24dp</dimen>
+
+    <dimen name="card_radius">18dp</dimen>
+    <dimen name="button_radius">14dp</dimen>
+    <dimen name="sheet_radius">28dp</dimen>
+    <dimen name="gutter_width">44dp</dimen>
+    <dimen name="editor_text_size">14sp</dimen>
+    <dimen name="edge_padding">16dp</dimen>
+
+    <dimen name="touch_target">48dp</dimen>
+    <dimen name="document_bar_height">44dp</dimen>
+    <dimen name="panel_header_height">48dp</dimen>
+    <dimen name="tool_max_width">720dp</dimen>
+    <dimen name="sheet_handle_width">36dp</dimen>
+    <dimen name="sheet_handle_height">4dp</dimen>
+</resources>

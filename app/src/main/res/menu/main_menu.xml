@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/menu_file" android:title="@string/menu_file">
+        <menu>
+            <item android:id="@+id/action_new" android:title="@string/action_new" />
+            <item android:id="@+id/action_open" android:title="@string/action_open" />
+            <item android:id="@+id/action_close" android:title="@string/action_close" />
+            <item android:id="@+id/action_save" android:title="@string/action_save" />
+            <item android:id="@+id/action_save_as" android:title="@string/action_save_as" />
+            <item android:id="@+id/action_save_all" android:title="@string/action_save_all" />
+            <item android:id="@+id/action_dump_memory" android:title="@string/action_dump_memory" />
+            <item android:id="@+id/action_print_source" android:title="@string/action_print_source" />
+            <item android:id="@+id/action_print_output" android:title="@string/action_print_output" />
+        </menu>
+    </item>
+    <item android:id="@+id/menu_edit" android:title="@string/menu_edit">
+        <menu>
+            <item android:id="@+id/action_undo" android:title="@string/action_undo" />
+            <item android:id="@+id/action_redo" android:title="@string/action_redo" />
+            <item android:id="@+id/action_cut" android:title="@string/action_cut" />
+            <item android:id="@+id/action_copy" android:title="@string/action_copy" />
+            <item android:id="@+id/action_paste" android:title="@string/action_paste" />
+            <item android:id="@+id/action_select_all" android:title="@string/action_select_all" />
+            <item android:id="@+id/action_find" android:title="@string/action_find" />
+            <item android:id="@+id/action_replace" android:title="@string/action_replace" />
+        </menu>
+    </item>
+    <item android:id="@+id/menu_run" android:title="@string/menu_run">
+        <menu>
+            <item android:id="@+id/action_assemble" android:title="@string/action_assemble" />
+            <item android:id="@+id/action_go" android:title="@string/action_go" />
+            <item android:id="@+id/action_step" android:title="@string/action_step" />
+            <item android:id="@+id/action_backstep" android:title="@string/action_backstep" />
+            <item android:id="@+id/action_pause" android:title="@string/action_pause" />
+            <item android:id="@+id/action_stop" android:title="@string/action_stop" />
+            <item android:id="@+id/action_reset" android:title="@string/action_reset" />
+            <item android:id="@+id/action_clear_breakpoints" android:title="@string/action_clear_breakpoints" />
+            <item android:id="@+id/action_toggle_breakpoints" android:title="@string/action_toggle_breakpoints" />
+        </menu>
+    </item>
+    <item android:id="@+id/menu_tools" android:title="@string/menu_tools">
+        <menu>
+            <item android:id="@+id/tool_bht" android:title="@string/tool_bht" />
+            <item android:id="@+id/tool_bitmap" android:title="@string/tool_bitmap" />
+            <item android:id="@+id/tool_cache" android:title="@string/tool_cache" />
+            <item android:id="@+id/tool_digital_lab" android:title="@string/tool_digital_lab" />
+            <item android:id="@+id/tool_float" android:title="@string/tool_float" />
+            <item android:id="@+id/tool_counter" android:title="@string/tool_counter" />
+            <item android:id="@+id/tool_statistics" android:title="@string/tool_statistics" />
+            <item android:id="@+id/tool_intro" android:title="@string/tool_intro" />
+            <item android:id="@+id/tool_mmio" android:title="@string/tool_mmio" />
+            <item android:id="@+id/tool_memviz" android:title="@string/tool_memviz" />
+            <item android:id="@+id/tool_xray" android:title="@string/tool_xray" />
+            <item android:id="@+id/tool_hunt" android:title="@string/tool_hunt" />
+        </menu>
+    </item>
+    <item android:id="@+id/menu_help" android:title="@string/menu_help">
+        <menu>
+            <item android:id="@+id/help_basic" android:title="@string/help_basic" />
+            <item android:id="@+id/help_pseudo" android:title="@string/help_pseudo" />
+            <item android:id="@+id/help_directives" android:title="@string/help_directives" />
+            <item android:id="@+id/help_syscalls" android:title="@string/help_syscalls" />
+            <item android:id="@+id/help_exceptions" android:title="@string/help_exceptions" />
+            <item android:id="@+id/help_macros" android:title="@string/help_macros" />
+        </menu>
+    </item>
+    <item android:id="@+id/action_settings" android:title="@string/action_settings" />
+    <item android:id="@+id/action_about" android:title="@string/action_about" />
+    <item android:id="@+id/action_support" android:title="@string/action_support" />
+</menu>

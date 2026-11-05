@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:scrollbars="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="@dimen/space_xl">
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.Mars.ToolCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingMultiplier="1.15"
+                android:padding="@dimen/space_md"
+                android:text="@string/intro_body"
+                android:textAppearance="@style/TextAppearance.Mars.Body"
+                android:textColor="?attr/colorOnSurface" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            style="@style/Widget.Mars.SectionLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_lg"
+            android:text="@string/intro_samples" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/introHello"
+            style="@style/Widget.Mars.ToolActionOutlined"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/touch_target"
+            android:layout_marginTop="@dimen/space_sm"
+            android:gravity="start|center_vertical"
+            android:text="@string/intro_sample_hello"
+            app:cornerRadius="@dimen/button_radius" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/introArithmetic"
+            style="@style/Widget.Mars.ToolActionOutlined"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/touch_target"
+            android:layout_marginTop="@dimen/space_xs"
+            android:gravity="start|center_vertical"
+            android:text="@string/intro_sample_arithmetic"
+            app:cornerRadius="@dimen/button_radius" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/introLoop"
+            style="@style/Widget.Mars.ToolActionOutlined"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/touch_target"
+            android:layout_marginTop="@dimen/space_xs"
+            android:gravity="start|center_vertical"
+            android:text="@string/intro_sample_loop"
+            app:cornerRadius="@dimen/button_radius" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/introArray"
+            style="@style/Widget.Mars.ToolActionOutlined"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/touch_target"
+            android:layout_marginTop="@dimen/space_xs"
+            android:gravity="start|center_vertical"
+            android:text="@string/intro_sample_array"
+            app:cornerRadius="@dimen/button_radius" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/introFunction"
+            style="@style/Widget.Mars.ToolActionOutlined"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/touch_target"
+            android:layout_marginTop="@dimen/space_xs"
+            android:gravity="start|center_vertical"
+            android:text="@string/intro_sample_function"
+            app:cornerRadius="@dimen/button_radius" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/introFloat"
+            style="@style/Widget.Mars.ToolActionOutlined"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/touch_target"
+            android:layout_marginTop="@dimen/space_xs"
+            android:gravity="start|center_vertical"
+            android:text="@string/intro_sample_float"
+            app:cornerRadius="@dimen/button_radius" />
+
+        <TextView
+            style="@style/Widget.Mars.HelpText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_lg"
+            android:lineSpacingMultiplier="1.15"
+            android:text="@string/intro_hint" />
+    </LinearLayout>
+</ScrollView>

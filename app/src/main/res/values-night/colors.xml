@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_primary">#FB923C</color>
+    <color name="on_primary">#431407</color>
+    <color name="brand_primary_container">#7C2D12</color>
+    <color name="on_primary_container">#FFEDD5</color>
+    <color name="brand_primary_inverse">#C2410C</color>
+
+    <color name="brand_secondary">#2DD4BF</color>
+    <color name="on_secondary">#042F2E</color>
+    <color name="brand_secondary_container">#134E4A</color>
+    <color name="on_secondary_container">#CCFBF1</color>
+
+    <color name="surface">#12100E</color>
+    <color name="surface_container_lowest">#0E0C0A</color>
+    <color name="surface_container_low">#171412</color>
+    <color name="surface_container">#1C1917</color>
+    <color name="surface_container_high">#292524</color>
+    <color name="surface_container_highest">#35302B</color>
+    <color name="surface_dim">#0E0C0A</color>
+    <color name="surface_bright">#292524</color>
+    <color name="on_surface">#F5F5F4</color>
+    <color name="on_surface_variant">#A8A29E</color>
+    <color name="outline">#44403C</color>
+    <color name="outline_variant">#35302B</color>
+    <color name="inverse_surface">#F5F5F4</color>
+    <color name="inverse_on_surface">#1C1917</color>
+    <color name="scrim">#000000</color>
+
+    <color name="success">#34D399</color>
+    <color name="warning">#FBBF24</color>
+    <color name="error">#F87171</color>
+    <color name="on_error">#450A0A</color>
+    <color name="info">#60A5FA</color>
+
+    <color name="editor_background">#171412</color>
+    <color name="code_text">#E7E5E4</color>
+    <color name="gutter_text">#78716C</color>
+    <color name="gutter_active_text">#FDBA74</color>
+    <color name="gutter_divider">#292524</color>
+    <color name="current_line">#292524</color>
+    <color name="line_active_overlay">#1FFB923C</color>
+    <color name="line_active_bar">#FB923C</color>
+    <color name="console_background">#120F0D</color>
+    <color name="breakpoint">#F87171</color>
+    <color name="find_match">#78350F</color>
+    <color name="find_current">#B45309</color>
+    <color name="panel_alt_row">#14FFFFFF</color>
+    <color name="panel_changed">#FCD34D</color>
+
+    <color name="syntax_comment">#8A8078</color>
+    <color name="syntax_string">#6EE7B7</color>
+    <color name="syntax_directive">#C4B5FD</color>
+    <color name="syntax_label">#FCD34D</color>
+    <color name="syntax_opcode">#93C5FD</color>
+    <color name="syntax_register">#5EEAD4</color>
+    <color name="syntax_number">#FDBA74</color>
+
+    <color name="splash_background">#12100E</color>
+    <color name="icon_background">#7C2D12</color>
+    <color name="icon_background_end">#C2410C</color>
+</resources>

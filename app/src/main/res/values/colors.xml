@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Forge brand: ember primary with cool steel secondary. -->
+    <color name="brand_primary">#C2410C</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="brand_primary_container">#FFEDD5</color>
+    <color name="on_primary_container">#7C2D12</color>
+    <color name="brand_primary_inverse">#FDBA74</color>
+
+    <color name="brand_secondary">#0F766E</color>
+    <color name="on_secondary">#FFFFFF</color>
+    <color name="brand_secondary_container">#CCFBF1</color>
+    <color name="on_secondary_container">#134E4A</color>
+
+    <color name="surface">#F8F5F2</color>
+    <color name="surface_container_lowest">#FFFFFF</color>
+    <color name="surface_container_low">#FDFAF7</color>
+    <color name="surface_container">#FFFFFF</color>
+    <color name="surface_container_high">#F1ECE6</color>
+    <color name="surface_container_highest">#E7E0D8</color>
+    <color name="surface_dim">#E7E0D8</color>
+    <color name="surface_bright">#FFFFFF</color>
+    <color name="on_surface">#1C1917</color>
+    <color name="on_surface_variant">#57534E</color>
+    <color name="outline">#D6D3D1</color>
+    <color name="outline_variant">#E7E5E4</color>
+    <color name="inverse_surface">#292524</color>
+    <color name="inverse_on_surface">#FAFAF9</color>
+    <color name="scrim">#000000</color>
+
+    <color name="success">#047857</color>
+    <color name="warning">#B45309</color>
+    <color name="error">#B91C1C</color>
+    <color name="on_error">#FFFFFF</color>
+    <color name="info">#0369A1</color>
+
+    <color name="editor_background">#FFFDFB</color>
+    <color name="code_text">#1C1917</color>
+    <color name="gutter_text">#A8A29E</color>
+    <color name="gutter_active_text">#C2410C</color>
+    <color name="gutter_divider">#E7E5E4</color>
+    <color name="current_line">#FFF7ED</color>
+    <color name="line_active_overlay">#1AC2410C</color>
+    <color name="line_active_bar">#C2410C</color>
+    <color name="console_background">#FAF7F4</color>
+    <color name="breakpoint">#B91C1C</color>
+    <color name="find_match">#FEF3C7</color>
+    <color name="find_current">#FDBA74</color>
+    <color name="panel_alt_row">#0A1C1917</color>
+    <color name="panel_changed">#B45309</color>
+
+    <color name="syntax_comment">#78716C</color>
+    <color name="syntax_string">#047857</color>
+    <color name="syntax_directive">#7E22CE</color>
+    <color name="syntax_label">#B45309</color>
+    <color name="syntax_opcode">#1D4ED8</color>
+    <color name="syntax_register">#0F766E</color>
+    <color name="syntax_number">#C2410C</color>
+
+    <color name="splash_background">#1C1917</color>
+    <color name="icon_background">#C2410C</color>
+    <color name="icon_background_end">#7C2D12</color>
+</resources>

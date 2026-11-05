@@ -1,0 +1,14 @@
+MipsForgeZ status
+
+- Native Android UI: complete
+- Assembler + simulator engine: implemented in Kotlin (two-pass assembler with diagnostics)
+- Instruction, directive, syscall and CP0/CP1 coverage: see README.md
+- Tools menu: 12 tools implemented
+- Support: optional GCash QR in Actions and About (no number, link, or internet permission)
+- Help content: complete
+- Unit tests: app/src/test/java/com/example/marsandroid/MipsEngineTest.kt
+- Build: ./gradlew assembleDebug  (APK at app/build/outputs/apk/debug/app-debug.apk)
+- Version: 1.0
+
+Remaining work is visual/design polish only. See README.md "Known limitations" for the
+documented engine boundaries (byte-address jumps, file I/O and MIDI syscalls).
