@@ -12,7 +12,7 @@ A native Android assembler and simulator for the MIPS subset taught with MARS (M
 - Android UI, tools, and help content: complete.
 - Assembler/simulator engine: full MARS 4.5 basic + pseudo instruction coverage (187 distinct mnemonics) with MARS exception semantics. It is still a from-scratch Kotlin interpreter rather than the adapter around the original Java core; see [`ORIGINAL_SOURCE_AUDIT.md`](ORIGINAL_SOURCE_AUDIT.md).
 - Verified: 41 JVM unit tests pass, the debug APK builds, and the app was smoke-tested on an API 37 emulator.
-- Version: 1.0.
+- Version: 1.1.
 
 ## Features
 
