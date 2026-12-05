@@ -54,19 +54,40 @@ class MipsEngine {
         /** STATUS bit 1: Exception Level. */
         const val STATUS_EXL = 1
 
+        /** Register names accepted without a leading `$`, used to tell registers from immediates. */
+        val registerAliases: Set<String> = hashSetOf(
+            "zero", "at", "v0", "v1", "a0", "a1", "a2", "a3", "t0", "t1", "t2", "t3", "t4", "t5",
+            "t6", "t7", "t8", "t9", "s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8",
+            "k0", "k1", "gp", "sp", "fp", "ra"
+        )
+
         /** Every mnemonic the interpreter dispatches; used to reject typos at assembly time. */
         val supportedOps: Set<String> = hashSetOf(
             "nop", "li", "la", "move", "add", "addu", "addi", "addiu", "sub", "subu", "mul",
-            "mult", "multu", "div", "divu", "mfhi", "mflo", "and", "or", "xor", "nor", "not", "neg",
+            "mult", "multu", "div", "divu", "mfhi", "mflo", "mthi", "mtlo",
+            "madd", "maddu", "msub", "msubu", "and", "or", "xor", "nor", "not", "neg", "negu",
             "andi", "ori", "xori", "sll", "srl", "sra", "sllv", "srlv", "srav",
-            "slt", "slti", "sltu", "sltiu", "beq", "bne", "blt", "bgt", "ble", "bge",
-            "beqz", "bnez", "blez", "bgtz", "bltz", "bgez",
-            "j", "jal", "jr", "jalr", "lw", "sw", "lb", "sb", "lh", "sh", "lui", "syscall", "break",
-            "lwc1", "swc1", "ldc1", "sdc1", "mfc1", "mtc1", "mfc0", "mtc0", "eret",
+            "slt", "slti", "sltu", "sltiu", "clo", "clz",
+            "beq", "bne", "blt", "bgt", "ble", "bge", "bgeu", "bgtu", "bleu", "bltu",
+            "beqz", "bnez", "blez", "bgtz", "bltz", "bgez", "bgezal", "bltzal", "b",
+            "j", "jal", "jr", "jalr",
+            "lw", "sw", "lb", "lbu", "lh", "lhu", "sb", "sh", "ll", "sc", "lwl", "lwr", "swl", "swr",
+            "lui", "syscall", "break",
+            "lwc1", "swc1", "ldc1", "sdc1", "mfc1", "mtc1", "mfc1.d", "mtc1.d", "mfc0", "mtc0", "eret",
             "add.s", "sub.s", "mul.s", "div.s", "abs.s", "neg.s", "sqrt.s", "mov.s",
             "add.d", "sub.d", "mul.d", "div.d", "abs.d", "neg.d", "sqrt.d", "mov.d",
+            "movn", "movz", "movf", "movt", "movn.s", "movz.s", "movf.s", "movt.s",
+            "movn.d", "movz.d", "movf.d", "movt.d",
             "cvt.s.w", "cvt.w.s", "cvt.d.w", "cvt.w.d", "cvt.s.d", "cvt.d.s",
-            "c.eq.s", "c.lt.s", "c.le.s", "c.eq.d", "c.lt.d", "c.le.d", "bc1t", "bc1f"
+            "floor.w.s", "floor.w.d", "ceil.w.s", "ceil.w.d",
+            "round.w.s", "round.w.d", "trunc.w.s", "trunc.w.d",
+            "c.eq.s", "c.lt.s", "c.le.s", "c.eq.d", "c.lt.d", "c.le.d", "bc1t", "bc1f",
+            "teq", "teqi", "tne", "tnei", "tge", "tgeu", "tgei", "tgeiu",
+            "tlt", "tltu", "tlti", "tltiu",
+            "abs", "rem", "remu", "mulo", "mulu", "mulou",
+            "seq", "sne", "sge", "sgeu", "sgt", "sgtu", "sle", "sleu",
+            "rol", "ror", "subi", "subiu",
+            "l.s", "s.s", "l.d", "s.d", "ld", "sd", "ulh", "ulhu", "ulw", "ush", "usw"
         )
     }
 
@@ -307,7 +328,7 @@ class MipsEngine {
             if (inData) {
                 val parts = s.split(Regex("\\s+"), limit=2); val arg = parts.getOrElse(1){"0"}.trim()
                 when(parts[0]) {
-                    ".word" -> arg.split(',').forEach { memory[dataAddress.also { dataAddress+=4 }] = number(it.trim()) }
+                    ".word" -> arg.split(',').forEach { writeWord(dataAddress, number(it.trim())); dataAddress += 4 }
                     ".half" -> arg.split(',').forEach { val v = number(it.trim()); memory[dataAddress++] = v and 255; memory[dataAddress++] = (v ushr 8) and 255 }
                     ".byte" -> arg.split(',').forEach { memory[dataAddress++] = number(it.trim()) and 255 }
                     ".space" -> repeat((arg.toIntOrNull() ?: 0).coerceIn(0,65536)) { memory[dataAddress++]=0 }
@@ -400,40 +421,116 @@ class MipsEngine {
             branches += BranchRecord(i.line, i.op, at, tgt, a.last(), take)
             if (branches.size > maxTrace) branches.removeAt(0)
         }
+        fun simm(n:Int)=signExtend16(imm(n))
+        fun zimm(n:Int)=zeroExtend16(imm(n))
+        fun oval(n:Int)=operandValue(a[n])
+        fun flagSet(n:Int)=((conditionFlags ushr n) and 1)==1
+        fun branchLink(cond:Boolean){ if(cond) regs[31]=pc+1; branch(cond) }
+        fun uless(x:Int,y:Int)=Integer.compareUnsigned(x,y)<0
+        fun uge(x:Int,y:Int)=Integer.compareUnsigned(x,y)>=0
+        fun ugt(x:Int,y:Int)=Integer.compareUnsigned(x,y)>0
+        fun ule(x:Int,y:Int)=Integer.compareUnsigned(x,y)<=0
         when(i.op) {
             "nop" -> pc++
             "li" -> { set(0,imm(1)); pc++ }
             "la" -> { set(0, labels[a[1]] ?: number(a[1])); pc++ }
             "move" -> { set(0,r(1)); pc++ }
-            "add","addu" -> { set(0,r(1)+r(2)); pc++ }
-            "addi","addiu" -> { set(0,r(1)+imm(2)); pc++ }
-            "sub","subu" -> { set(0,r(1)-r(2)); pc++ }
-            "neg" -> { set(0,-r(1)); pc++ }
-            "mul" -> { set(0,r(1)*r(2)); pc++ }
+            "add" -> { val x=r(1); val y=oval(2); if(addOverflow(x,y)) raiseException(12) else { set(0,x+y); pc++ } }
+            "addu" -> { set(0,r(1)+oval(2)); pc++ }
+            "addi" -> { val x=r(1); val y=simm(2); if(addOverflow(x,y)) raiseException(12) else { set(0,x+y); pc++ } }
+            "addiu" -> { set(0,r(1)+simm(2)); pc++ }
+            "sub" -> { val x=r(1); val y=oval(2); if(subOverflow(x,y)) raiseException(12) else { set(0,x-y); pc++ } }
+            "subu" -> { set(0,r(1)-oval(2)); pc++ }
+            "neg" -> { if(subOverflow(0,r(1))) raiseException(12) else { set(0,-r(1)); pc++ } }
+            "negu" -> { set(0,0-r(1)); pc++ }
+            "abs" -> { val v=r(1); set(0,(v xor (v shr 31))-(v shr 31)); pc++ }
+            "mul" -> { val x=r(1); val y=oval(2); val p=x.toLong()*y.toLong(); hi=(p shr 32).toInt(); lo=p.toInt(); set(0,lo); pc++ }
             "mult" -> { val x=r(0).toLong()*r(1).toLong(); hi=(x shr 32).toInt(); lo=x.toInt(); pc++ }
             "multu" -> { val x=r(0).toUInt().toLong()*r(1).toUInt().toLong(); hi=(x shr 32).toInt(); lo=x.toInt(); pc++ }
-            "div" -> { if(r(1)==0) { raiseException(15); return } else { lo=r(0)/r(1); hi=r(0)%r(1); pc++ } }
-            "divu" -> { if(r(1)==0) { raiseException(15); return } else { lo=r(0).toUInt().div(r(1).toUInt()).toInt(); hi=r(0).toUInt().rem(r(1).toUInt()).toInt(); pc++ } }
+            "div" -> {
+                if (a.size >= 3) {
+                    val d=oval(2)
+                    when { d==0 && isRegisterToken(a[2]) -> raiseException(9)
+                           d==0 -> { set(0,lo); pc++ }
+                           else -> { set(0,r(1)/d); pc++ } }
+                }
+                else { val d=r(1); if(d==0) pc++ else { lo=r(0)/d; hi=r(0)%d; pc++ } }
+            }
+            "divu" -> {
+                if (a.size >= 3) {
+                    val d=oval(2)
+                    when { d==0 && isRegisterToken(a[2]) -> raiseException(9)
+                           d==0 -> { set(0,lo); pc++ }
+                           else -> { set(0,Integer.divideUnsigned(r(1),d)); pc++ } }
+                }
+                else { val d=r(1); if(d==0) pc++ else { lo=Integer.divideUnsigned(r(0),d); hi=Integer.remainderUnsigned(r(0),d); pc++ } }
+            }
             "mfhi" -> { set(0,hi); pc++ }; "mflo" -> { set(0,lo); pc++ }
-            "and" -> { set(0,r(1) and r(2)); pc++ }; "or" -> { set(0,r(1) or r(2)); pc++ }; "xor" -> { set(0,r(1) xor r(2)); pc++ }; "nor" -> { set(0,(r(1) or r(2)).inv()); pc++ }; "not" -> { set(0,r(1).inv()); pc++ }
-            "andi" -> { set(0,r(1) and imm(2)); pc++ }; "ori" -> { set(0,r(1) or imm(2)); pc++ }; "xori" -> { set(0,r(1) xor imm(2)); pc++ }
+            "mthi" -> { hi=r(0); pc++ }; "mtlo" -> { lo=r(0); pc++ }
+            "madd" -> { val p=r(0).toLong()*r(1).toLong(); val s=((hi.toLong() shl 32) or (lo.toLong() and 0xFFFFFFFFL))+p; hi=(s shr 32).toInt(); lo=s.toInt(); pc++ }
+            "maddu" -> { val p=r(0).toUInt().toLong()*r(1).toUInt().toLong(); val s=((hi.toLong() shl 32) or (lo.toLong() and 0xFFFFFFFFL))+p; hi=(s shr 32).toInt(); lo=s.toInt(); pc++ }
+            "msub" -> { val p=r(0).toLong()*r(1).toLong(); val s=((hi.toLong() shl 32) or (lo.toLong() and 0xFFFFFFFFL))-p; hi=(s shr 32).toInt(); lo=s.toInt(); pc++ }
+            "msubu" -> { val p=r(0).toUInt().toLong()*r(1).toUInt().toLong(); val s=((hi.toLong() shl 32) or (lo.toLong() and 0xFFFFFFFFL))-p; hi=(s shr 32).toInt(); lo=s.toInt(); pc++ }
+            "clo" -> { set(0,countLeadingOnes(r(1))); pc++ }; "clz" -> { set(0,countLeadingZeros(r(1))); pc++ }
+            "and" -> { val src=if(a.size>=3)r(1) else r(0); set(0,src and oval(a.size-1)); pc++ }
+            "or" -> { val src=if(a.size>=3)r(1) else r(0); set(0,src or oval(a.size-1)); pc++ }
+            "xor" -> { val src=if(a.size>=3)r(1) else r(0); set(0,src xor oval(a.size-1)); pc++ }
+            "nor" -> { set(0,(r(1) or oval(2)).inv()); pc++ }; "not" -> { set(0,r(1).inv()); pc++ }
+            "andi" -> { set(0,r(1) and zimm(2)); pc++ }; "ori" -> { set(0,r(1) or zimm(2)); pc++ }; "xori" -> { set(0,r(1) xor zimm(2)); pc++ }
             "sll" -> { set(0,r(1) shl imm(2)); pc++ }; "srl" -> { set(0,r(1) ushr imm(2)); pc++ }; "sra" -> { set(0,r(1) shr imm(2)); pc++ }
             "sllv" -> { set(0,r(1) shl (r(2) and 31)); pc++ }; "srlv" -> { set(0,r(1) ushr (r(2) and 31)); pc++ }; "srav" -> { set(0,r(1) shr (r(2) and 31)); pc++ }
-            "slt" -> { set(0,if(r(1)<r(2))1 else 0); pc++ }; "slti" -> { set(0,if(r(1)<imm(2))1 else 0); pc++ }
-            "sltu" -> { set(0,if(r(1).toUInt()<r(2).toUInt())1 else 0); pc++ }; "sltiu" -> { set(0,if(r(1).toUInt()<imm(2).toUInt())1 else 0); pc++ }
-            "beq" -> branch(r(0)==r(1)); "bne" -> branch(r(0)!=r(1)); "blt" -> branch(r(0)<r(1)); "bgt" -> branch(r(0)>r(1)); "ble" -> branch(r(0)<=r(1)); "bge" -> branch(r(0)>=r(1))
+            "slt" -> { set(0,if(r(1)<r(2))1 else 0); pc++ }; "slti" -> { set(0,if(r(1)<simm(2))1 else 0); pc++ }
+            "sltu" -> { set(0,if(uless(r(1),r(2)))1 else 0); pc++ }; "sltiu" -> { set(0,if(uless(r(1),simm(2)))1 else 0); pc++ }
+            "seq" -> { set(0,if(r(1)==oval(2))1 else 0); pc++ }; "sne" -> { set(0,if(r(1)!=oval(2))1 else 0); pc++ }
+            "sge" -> { set(0,if(r(1)>=oval(2))1 else 0); pc++ }; "sgeu" -> { set(0,if(uge(r(1),oval(2)))1 else 0); pc++ }
+            "sgt" -> { set(0,if(r(1)>oval(2))1 else 0); pc++ }; "sgtu" -> { set(0,if(ugt(r(1),oval(2)))1 else 0); pc++ }
+            "sle" -> { set(0,if(r(1)<=oval(2))1 else 0); pc++ }; "sleu" -> { set(0,if(ule(r(1),oval(2)))1 else 0); pc++ }
+            "rol" -> { set(0,Integer.rotateLeft(r(1),oval(2) and 31)); pc++ }; "ror" -> { set(0,Integer.rotateRight(r(1),oval(2) and 31)); pc++ }
+            "subi" -> { val x=r(1); val y=oval(2); if(subOverflow(x,y)) raiseException(12) else { set(0,x-y); pc++ } }
+            "subiu" -> { set(0,r(1)-oval(2)); pc++ }
+            "rem" -> { val d=oval(2); if(d==0 && isRegisterToken(a[2])) raiseException(9) else if(d==0) { set(0,hi); pc++ } else { set(0,r(1)%d); pc++ } }
+            "remu" -> { val d=oval(2); if(d==0 && isRegisterToken(a[2])) raiseException(9) else if(d==0) { set(0,hi); pc++ } else { set(0,Integer.remainderUnsigned(r(1),d)); pc++ } }
+            "mulo" -> { val p=r(1).toLong()*oval(2).toLong(); if(p<Int.MIN_VALUE||p>Int.MAX_VALUE) raiseException(9) else { set(0,p.toInt()); pc++ } }
+            "mulu" -> { val p=r(1).toUInt().toLong()*oval(2).toUInt().toLong(); hi=(p ushr 32).toInt(); lo=p.toInt(); set(0,lo); pc++ }
+            "mulou" -> { val p=r(1).toUInt().toLong()*oval(2).toUInt().toLong(); if((p ushr 32)!=0L) raiseException(9) else { set(0,p.toInt()); pc++ } }
+            "beq" -> branch(oval(0)==oval(1)); "bne" -> branch(oval(0)!=oval(1))
+            "blt" -> branch(oval(0)<oval(1)); "bgt" -> branch(oval(0)>oval(1)); "ble" -> branch(oval(0)<=oval(1)); "bge" -> branch(oval(0)>=oval(1))
+            "bgeu" -> branch(uge(oval(0),oval(1))); "bgtu" -> branch(ugt(oval(0),oval(1))); "bleu" -> branch(ule(oval(0),oval(1))); "bltu" -> branch(uless(oval(0),oval(1)))
+            "b" -> branch(true)
             "beqz" -> branch(r(0)==0); "bnez" -> branch(r(0)!=0); "blez" -> branch(r(0)<=0); "bgtz" -> branch(r(0)>0); "bltz" -> branch(r(0)<0); "bgez" -> branch(r(0)>=0)
+            "bgezal" -> branchLink(r(0)>=0); "bltzal" -> branchLink(r(0)<0)
             "j" -> pc=target(a[0]); "jal" -> { regs[31]=pc+1; pc=target(a[0]) }; "jr" -> pc=r(0); "jalr" -> { val dest=if(a.size>1)regIndex(a[0]) else 31; val addr=r(a.size-1); regs[dest]=pc+1; pc=addr }
-            "lw","sw","lb","sb","lh","sh" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; when(i.op){ "lw"->{val v=readWord(addr);set(0,v);mem(i.line,addr,false,v,4);pc++};"sw"->{writeWord(addr,r(0));mem(i.line,addr,true,r(0),4);pc++};"lb"->{val v=loadByte(addr).toByte().toInt();set(0,v);mem(i.line,addr,false,v,1);pc++};"sb"->{storeByte(addr, r(0));mem(i.line,addr,true,r(0) and 255,1);pc++};"lh"->{val v=(loadByte(addr) or (loadByte(addr+1) shl 8)).toShort().toInt();set(0,v);mem(i.line,addr,false,v,2);pc++};else->{storeByte(addr, r(0));storeByte(addr+1, r(0) ushr 8);mem(i.line,addr,true,r(0),2);pc++}} }
-            "lui" -> { set(0,imm(1) shl 16); pc++ }
+            "lw","ll" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val v=readWord(addr); set(0,v); mem(i.line,addr,false,v,4); pc++ }
+            "sw" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; writeWord(addr,r(0)); mem(i.line,addr,true,r(0),4); pc++ }
+            "sc" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val src=r(0); writeWord(addr,src); mem(i.line,addr,true,src,4); regs[regIndex(a[0])]=1; pc++ }
+            "lb" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val v=loadByte(addr).toByte().toInt(); set(0,v); mem(i.line,addr,false,v,1); pc++ }
+            "lbu" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val v=loadByte(addr); set(0,v); mem(i.line,addr,false,v,1); pc++ }
+            "lh" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val v=(loadByte(addr) or (loadByte(addr+1) shl 8)).toShort().toInt(); set(0,v); mem(i.line,addr,false,v,2); pc++ }
+            "lhu" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val v=(loadByte(addr) or (loadByte(addr+1) shl 8)) and 0xFFFF; set(0,v); mem(i.line,addr,false,v,2); pc++ }
+            "sb" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; storeByte(addr, r(0)); mem(i.line,addr,true,r(0) and 255,1); pc++ }
+            "sh" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; storeByte(addr, r(0)); storeByte(addr+1, r(0) ushr 8); mem(i.line,addr,true,r(0),2); pc++ }
+            "lwl" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; var v=r(0); for(k in 0..(addr and 3)) v=setByteAt(v,3-k,loadByte(addr-k)); set(0,v); mem(i.line,addr,false,v,4); pc++ }
+            "lwr" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; var v=r(0); for(k in 0..(3-(addr and 3))) v=setByteAt(v,k,loadByte(addr+k)); set(0,v); mem(i.line,addr,false,v,4); pc++ }
+            "swl" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val src=r(0); for(k in 0..(addr and 3)) storeByte(addr-k,getByteAt(src,3-k)); mem(i.line,addr,true,src,4); pc++ }
+            "swr" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val src=r(0); for(k in 0..(3-(addr and 3))) storeByte(addr+k,getByteAt(src,k)); mem(i.line,addr,true,src,4); pc++ }
+            "ulh" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val v=(((loadByte(addr+1).toByte().toInt()) shl 8) or loadByte(addr)).toShort().toInt(); set(0,v); mem(i.line,addr,false,v,2); pc++ }
+            "ulhu" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val v=((loadByte(addr+1) shl 8) or loadByte(addr)) and 0xFFFF; set(0,v); mem(i.line,addr,false,v,2); pc++ }
+            "ulw" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val v=loadByte(addr) or (loadByte(addr+1) shl 8) or (loadByte(addr+2) shl 16) or (loadByte(addr+3) shl 24); set(0,v); mem(i.line,addr,false,v,4); pc++ }
+            "ush" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; storeByte(addr,r(0)); storeByte(addr+1,r(0) ushr 8); mem(i.line,addr,true,r(0),2); pc++ }
+            "usw" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; for(k in 0..3) storeByte(addr+k,r(0) ushr (8*k)); mem(i.line,addr,true,r(0),4); pc++ }
+            "ld" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val dst=regIndex(a[0]); regs[dst]=readWord(addr); if(dst+1<32) regs[dst+1]=readWord(addr+4); mem(i.line,addr,false,regs[dst],8); pc++ }
+            "sd" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val src=regIndex(a[0]); writeWord(addr,regs[src]); writeWord(addr+4,if(src+1<32) regs[src+1] else 0); mem(i.line,addr,true,regs[src],8); pc++ }
+            "lui" -> { set(0,zimm(1) shl 16); pc++ }
             // Floating point loads/stores.
-            "lwc1" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val v=readWord(addr); fregs[fregIndex(a[0])]=Float.fromBits(v); mem(i.line,addr,false,v,4); pc++ }
-            "swc1" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val v=fregs[fregIndex(a[0])].toRawBits(); writeWord(addr,v); mem(i.line,addr,true,v,4); pc++ }
-            "ldc1" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val lo32=readWord(addr); val hi32=readWord(addr+4); val bits=(hi32.toLong() shl 32) or (lo32.toLong() and 0xffffffffL); setDouble(fregIndex(a[0])/2, Double.fromBits(bits)); mem(i.line,addr,false,lo32,8); pc++ }
-            "sdc1" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val bits=dregs[fregIndex(a[0])/2].toRawBits(); writeWord(addr,bits.toInt()); writeWord(addr+4,(bits ushr 32).toInt()); mem(i.line,addr,true,bits.toInt(),8); pc++ }
+            "lwc1","l.s" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val v=readWord(addr); fregs[fregIndex(a[0])]=Float.fromBits(v); mem(i.line,addr,false,v,4); pc++ }
+            "swc1","s.s" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val v=fregs[fregIndex(a[0])].toRawBits(); writeWord(addr,v); mem(i.line,addr,true,v,4); pc++ }
+            "ldc1","l.d" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val lo32=readWord(addr); val hi32=readWord(addr+4); val bits=(hi32.toLong() shl 32) or (lo32.toLong() and 0xffffffffL); setDouble(fregIndex(a[0])/2, Double.fromBits(bits)); mem(i.line,addr,false,lo32,8); pc++ }
+            "sdc1","s.d" -> { val (off,base)=offset(a[1]); val addr=regs[base]+off; val bits=dregs[fregIndex(a[0])/2].toRawBits(); writeWord(addr,bits.toInt()); writeWord(addr+4,(bits ushr 32).toInt()); mem(i.line,addr,true,bits.toInt(),8); pc++ }
             // Integer <-> floating point moves.
             "mfc1" -> { set(0, fr(1).toRawBits()); pc++ }
             "mtc1" -> { fset(1, Float.fromBits(r(0))); pc++ }
+            "mfc1.d" -> { val src=fregIndex(a[1]); val dst=regIndex(a[0]); regs[dst]=fregs[src].toRawBits(); if(src+1<32 && dst+1<32) regs[dst+1]=fregs[src+1].toRawBits(); pc++ }
+            "mtc1.d" -> { val dst=fregIndex(a[1]); val src=regIndex(a[0]); fregs[dst]=Float.fromBits(regs[src]); if(src+1<32 && dst+1<32) fregs[dst+1]=Float.fromBits(regs[src+1]); pc++ }
             // Single precision arithmetic.
             "add.s" -> { fset(0, fr(1)+fr(2)); pc++ }
             "sub.s" -> { fset(0, fr(1)-fr(2)); pc++ }
@@ -452,6 +549,28 @@ class MipsEngine {
             "neg.d" -> { setDouble(fregIndex(a[0])/2, -dr(1)); pc++ }
             "sqrt.d" -> { setDouble(fregIndex(a[0])/2, kotlin.math.sqrt(dr(1))); pc++ }
             "mov.d" -> { setDouble(fregIndex(a[0])/2, dr(1)); pc++ }
+            // Conditional moves on a GPR or a floating point condition flag.
+            "movn" -> { if(r(2)!=0) set(0,r(1)); pc++ }
+            "movz" -> { if(r(2)==0) set(0,r(1)); pc++ }
+            "movf" -> { val cc=if(a.size>=3) flagNumber(a[2]) else 0; if(!flagSet(cc)) set(0,r(1)); pc++ }
+            "movt" -> { val cc=if(a.size>=3) flagNumber(a[2]) else 0; if(flagSet(cc)) set(0,r(1)); pc++ }
+            "movn.s" -> { if(r(2)!=0) fset(0,fr(1)); pc++ }
+            "movz.s" -> { if(r(2)==0) fset(0,fr(1)); pc++ }
+            "movf.s" -> { val cc=if(a.size>=3) flagNumber(a[2]) else 0; if(!flagSet(cc)) fset(0,fr(1)); pc++ }
+            "movt.s" -> { val cc=if(a.size>=3) flagNumber(a[2]) else 0; if(flagSet(cc)) fset(0,fr(1)); pc++ }
+            "movn.d" -> { if(r(2)!=0) setDouble(fregIndex(a[0])/2, dr(1)); pc++ }
+            "movz.d" -> { if(r(2)==0) setDouble(fregIndex(a[0])/2, dr(1)); pc++ }
+            "movf.d" -> { val cc=if(a.size>=3) flagNumber(a[2]) else 0; if(!flagSet(cc)) setDouble(fregIndex(a[0])/2, dr(1)); pc++ }
+            "movt.d" -> { val cc=if(a.size>=3) flagNumber(a[2]) else 0; if(flagSet(cc)) setDouble(fregIndex(a[0])/2, dr(1)); pc++ }
+            // Floating point to word rounding.
+            "floor.w.s" -> { fregs[fregIndex(a[0])]=Float.fromBits(fpWord(fr(1).toDouble(),"floor")); pc++ }
+            "floor.w.d" -> { fregs[fregIndex(a[0])]=Float.fromBits(fpWord(dr(1),"floor")); pc++ }
+            "ceil.w.s" -> { fregs[fregIndex(a[0])]=Float.fromBits(fpWord(fr(1).toDouble(),"ceil")); pc++ }
+            "ceil.w.d" -> { fregs[fregIndex(a[0])]=Float.fromBits(fpWord(dr(1),"ceil")); pc++ }
+            "round.w.s" -> { fregs[fregIndex(a[0])]=Float.fromBits(fpWord(fr(1).toDouble(),"round")); pc++ }
+            "round.w.d" -> { fregs[fregIndex(a[0])]=Float.fromBits(fpWord(dr(1),"round")); pc++ }
+            "trunc.w.s" -> { fregs[fregIndex(a[0])]=Float.fromBits(fpWord(fr(1).toDouble(),"trunc")); pc++ }
+            "trunc.w.d" -> { fregs[fregIndex(a[0])]=Float.fromBits(fpWord(dr(1),"trunc")); pc++ }
             // Conversions.
             "cvt.s.w" -> { fset(0, fr(1).toRawBits().toFloat()); pc++ }
             "cvt.w.s" -> { fset(0, Float.fromBits(fr(1).toInt())); pc++ }
@@ -467,6 +586,19 @@ class MipsEngine {
             "c.lt.d" -> { cmp(a.size >= 3, dr(a.size - 2)<dr(a.size - 1)); pc++ }
             "c.le.d" -> { cmp(a.size >= 3, dr(a.size - 2)<=dr(a.size - 1)); pc++ }
             "bc1t" -> bc1(true); "bc1f" -> bc1(false)
+            // Trap instructions.
+            "teq" -> { if(r(0)==r(1)) raiseException(13) else pc++ }
+            "teqi" -> { if(r(0)==simm(1)) raiseException(13) else pc++ }
+            "tne" -> { if(r(0)!=r(1)) raiseException(13) else pc++ }
+            "tnei" -> { if(r(0)!=simm(1)) raiseException(13) else pc++ }
+            "tge" -> { if(r(0)>=r(1)) raiseException(13) else pc++ }
+            "tgeu" -> { if(uge(r(0),r(1))) raiseException(13) else pc++ }
+            "tgei" -> { if(r(0)>=simm(1)) raiseException(13) else pc++ }
+            "tgeiu" -> { if(uge(r(0),simm(1))) raiseException(13) else pc++ }
+            "tlt" -> { if(r(0)<r(1)) raiseException(13) else pc++ }
+            "tltu" -> { if(uless(r(0),r(1))) raiseException(13) else pc++ }
+            "tlti" -> { if(r(0)<simm(1)) raiseException(13) else pc++ }
+            "tltiu" -> { if(uless(r(0),simm(1))) raiseException(13) else pc++ }
             // Coprocessor 0 (system control coprocessor).
             "mfc0" -> { set(0, cp0Read(cp0RegisterNumber(a[1]))); pc++ }
             "mtc0" -> { cp0Write(cp0RegisterNumber(a[1]), r(0)); pc++ }
@@ -572,6 +704,38 @@ class MipsEngine {
             else -> s.toLong().toInt()
         }
     }
+    private fun signExtend16(v: Int): Int = (v shl 16) shr 16
+    private fun zeroExtend16(v: Int): Int = v and 0xFFFF
+    private fun isRegisterToken(raw: String): Boolean {
+        val s = raw.trim()
+        if (s.startsWith("$")) return true
+        return s.lowercase(Locale.ROOT) in registerAliases
+    }
+    /** Value of a pseudo-instruction operand that may be either a register or an immediate. */
+    private fun operandValue(raw: String): Int = if (isRegisterToken(raw)) reg(raw) else number(raw)
+    private fun addOverflow(a: Int, b: Int): Boolean {
+        val s = a + b
+        return (a >= 0 && b >= 0 && s < 0) || (a < 0 && b < 0 && s >= 0)
+    }
+    private fun subOverflow(a: Int, b: Int): Boolean {
+        val d = a - b
+        return (a >= 0 && b < 0 && d < 0) || (a < 0 && b >= 0 && d >= 0)
+    }
+    private fun countLeadingOnes(v: Int): Int = Integer.numberOfLeadingZeros(v.inv())
+    private fun countLeadingZeros(v: Int): Int = Integer.numberOfLeadingZeros(v)
+    /** MARS floor/ceil/round/trunc word conversion: out-of-range, NaN and infinity become Integer.MAX_VALUE. */
+    private fun fpWord(value: Double, mode: String): Int {
+        val r = when (mode) {
+            "floor" -> Math.floor(value)
+            "ceil" -> Math.ceil(value)
+            "round" -> Math.rint(value)
+            else -> if (value >= 0) Math.floor(value) else Math.ceil(value)
+        }
+        if (value.isNaN() || value.isInfinite() || r < Integer.MIN_VALUE.toDouble() || r > Integer.MAX_VALUE.toDouble()) return Integer.MAX_VALUE
+        return r.toInt()
+    }
+    private fun getByteAt(v: Int, pos: Int): Int = (v ushr (8 * pos)) and 0xFF
+    private fun setByteAt(v: Int, pos: Int, b: Int): Int = (v and (0xFF shl (8 * pos)).inv()) or ((b and 0xFF) shl (8 * pos))
     private fun alignData(n: Int) { val a = 1 shl n.coerceIn(0, 30); dataAddress = (dataAddress + a - 1) and a.inv() }
     private fun registerConstant(s: String, line: Int) {
         val rest = s.removePrefix(".eqv").trim()

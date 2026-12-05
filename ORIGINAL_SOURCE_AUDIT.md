@@ -18,4 +18,6 @@ The uploaded `Mars4_5.jar` includes 217 Java source files in addition to compile
 
 ## Current state
 
-The existing `MipsEngine.kt` is a temporary proof-of-concept and is not the intended final engine. It must be superseded by an adapter around the original MARS core before the Android app can be described as a faithful MARS port. No APK has been built in this environment because Android SDK/Gradle are not installed.
+`MipsEngine.kt` now recognises exactly the union of the MARS 4.5 basic-instruction set (`InstructionSet.java`) and pseudo-instruction set (`PseudoOps.txt`): 187 distinct mnemonics with no gaps or extra spellings. Exception behaviour (overflow cause 12, trap cause 13, break cause 9, basic `div`/`divu` zero no-op), immediate extension, HI/LO updates, conditional moves, FP rounding, and unaligned/64-bit memory operations follow MARS semantics. The JVM regression suite passes and `gradlew.bat assembleDebug` produces a debug APK.
+
+It is still a from-scratch Kotlin interpreter, not the adapter around the original Java core described above, so this is instruction-level parity rather than a line-for-line port of the MARS engine. Remaining known gaps are the PC-as-instruction-index model, file I/O and MIDI syscalls, and the Mars Bot / Screen Magnifier tools.

@@ -441,14 +441,14 @@ class MipsEngineTest {
             main:
                 li ${'$'}t0, 1
                 li ${'$'}t1, 0
-                div ${'$'}t0, ${'$'}t1
+                div ${'$'}t2, ${'$'}t0, ${'$'}t1
                 li ${'$'}t2, 42
                 li ${'$'}v0, 10
                 syscall
             """
         )
         assertTrue(engine.halted)
-        assertEquals(15 shl 2, engine.regs[26])
+        assertEquals(9 shl 2, engine.regs[26])
         assertTrue((engine.regs[27] and 2) == 2)
         assertEquals(0, engine.regs[10])
     }
@@ -467,7 +467,7 @@ class MipsEngineTest {
             main:
                 li ${'$'}t0, 1
                 li ${'$'}t1, 0
-                div ${'$'}t0, ${'$'}t1
+                div ${'$'}t2, ${'$'}t0, ${'$'}t1
                 li ${'$'}t2, 42
                 li ${'$'}v0, 10
                 syscall
@@ -484,7 +484,7 @@ class MipsEngineTest {
             main:
                 li ${'$'}t0, 1
                 li ${'$'}t1, 0
-                div ${'$'}t0, ${'$'}t1
+                div ${'$'}t2, ${'$'}t0, ${'$'}t1
             """
         )
         assertTrue(engine.halted)
@@ -599,5 +599,302 @@ class MipsEngineTest {
             """.trimIndent()
         )
         assertTrue(result.status.contains("Assembly error"))
+    }
+
+    @Test
+    fun unsignedByteAndHalfLoads() {
+        val engine = run(
+            """
+            .data
+            bytes:  .byte 0xFF
+            halves: .half 0xFFFF
+            .text
+            main:
+                lbu ${'$'}t0, bytes
+                lb  ${'$'}t1, bytes
+                lhu ${'$'}t2, halves
+                lh  ${'$'}t3, halves
+                li ${'$'}v0, 10
+                syscall
+            """
+        )
+        assertEquals(255, engine.regs[8])
+        assertEquals(-1, engine.regs[9])
+        assertEquals(65535, engine.regs[10])
+        assertEquals(-1, engine.regs[11])
+    }
+
+    @Test
+    fun highLowWritesAndMultiplyAccumulate() {
+        val engine = run(
+            """
+            .text
+            main:
+                li ${'$'}t0, 5
+                mthi ${'$'}t0
+                mtlo ${'$'}t0
+                mfhi ${'$'}s0
+                mflo ${'$'}s1
+                li ${'$'}t0, 3
+                li ${'$'}t1, 4
+                madd ${'$'}t0, ${'$'}t1
+                mfhi ${'$'}s2
+                mflo ${'$'}s3
+                li ${'$'}v0, 10
+                syscall
+            """
+        )
+        assertEquals(5, engine.regs[16])
+        assertEquals(5, engine.regs[17])
+        assertEquals(5, engine.regs[18])
+        assertEquals(17, engine.regs[19])
+    }
+
+    @Test
+    fun conditionalMovesOnGprAndFlag() {
+        val engine = run(
+            """
+            .data
+            one: .float 1.0
+            two: .float 2.0
+            .text
+            main:
+                li ${'$'}t0, 1
+                li ${'$'}t1, 42
+                li ${'$'}t2, 0
+                movn ${'$'}t3, ${'$'}t1, ${'$'}t0
+                movz ${'$'}t4, ${'$'}t1, ${'$'}t0
+                movz ${'$'}t5, ${'$'}t1, ${'$'}t2
+                movn ${'$'}t7, ${'$'}t1, ${'$'}t2
+                lwc1 ${'$'}f0, one
+                lwc1 ${'$'}f2, two
+                c.lt.s ${'$'}f0, ${'$'}f2
+                movt ${'$'}s0, ${'$'}t1
+                movf ${'$'}s1, ${'$'}t1
+                movt.s ${'$'}f4, ${'$'}f2
+                li ${'$'}v0, 10
+                syscall
+            """
+        )
+        assertEquals(42, engine.regs[11])
+        assertEquals(0, engine.regs[12])
+        assertEquals(42, engine.regs[13])
+        assertEquals(0, engine.regs[15])
+        assertEquals(42, engine.regs[16])
+        assertEquals(0, engine.regs[17])
+        assertEquals(2.0f, engine.fregs[4], 0.0001f)
+    }
+
+    @Test
+    fun countLeadingOnesAndZeros() {
+        val engine = run(
+            """
+            .text
+            main:
+                li ${'$'}t0, 0
+                clo ${'$'}t1, ${'$'}t0
+                clz ${'$'}t2, ${'$'}t0
+                li ${'$'}t3, -1
+                clo ${'$'}t4, ${'$'}t3
+                clz ${'$'}t5, ${'$'}t3
+                li ${'$'}v0, 10
+                syscall
+            """
+        )
+        assertEquals(0, engine.regs[9])
+        assertEquals(32, engine.regs[10])
+        assertEquals(32, engine.regs[12])
+        assertEquals(0, engine.regs[13])
+    }
+
+    @Test
+    fun floatingPointToWordRounding() {
+        val engine = run(
+            """
+            .data
+            a: .float 2.7
+            b: .float -2.5
+            .text
+            main:
+                lwc1 ${'$'}f0, a
+                floor.w.s ${'$'}f2, ${'$'}f0
+                ceil.w.s  ${'$'}f4, ${'$'}f0
+                trunc.w.s ${'$'}f6, ${'$'}f0
+                round.w.s ${'$'}f8, ${'$'}f0
+                lwc1 ${'$'}f10, b
+                round.w.s ${'$'}f12, ${'$'}f10
+                li ${'$'}v0, 10
+                syscall
+            """
+        )
+        assertEquals(2, engine.fregs[2].toRawBits())
+        assertEquals(3, engine.fregs[4].toRawBits())
+        assertEquals(2, engine.fregs[6].toRawBits())
+        assertEquals(3, engine.fregs[8].toRawBits())
+        assertEquals(-2, engine.fregs[12].toRawBits())
+    }
+
+    @Test
+    fun trapInstructionRaisesTrapException() {
+        val engine = run(
+            """
+            .ktext
+            handler:
+                mfc0 ${'$'}k0, ${'$'}13
+                li ${'$'}v0, 10
+                syscall
+            .text
+            main:
+                li ${'$'}t0, 5
+                teq ${'$'}t0, ${'$'}t0
+                li ${'$'}t1, 99
+            """
+        )
+        assertTrue(engine.halted)
+        assertEquals(13 shl 2, engine.regs[26])
+        assertEquals(0, engine.regs[9])
+    }
+
+    @Test
+    fun arithmeticOverflowTrapsButAdduWraps() {
+        val overflow = run(
+            """
+            .ktext
+            handler:
+                mfc0 ${'$'}k0, ${'$'}13
+                li ${'$'}v0, 10
+                syscall
+            .text
+            main:
+                li ${'$'}t0, 0x7FFFFFFF
+                addi ${'$'}t1, ${'$'}t0, 1
+            """
+        )
+        assertTrue(overflow.halted)
+        assertEquals(12 shl 2, overflow.regs[26])
+
+        val wrap = run(
+            """
+            .text
+            main:
+                li ${'$'}t0, 0x7FFFFFFF
+                addu ${'$'}t1, ${'$'}t0, 1
+                li ${'$'}v0, 10
+                syscall
+            """
+        )
+        assertEquals(Int.MIN_VALUE, wrap.regs[9])
+    }
+
+    @Test
+    fun basicDivByZeroDoesNotTrap() {
+        val engine = run(
+            """
+            .text
+            main:
+                li ${'$'}t0, 1
+                li ${'$'}t1, 0
+                div ${'$'}t0, ${'$'}t1
+                li ${'$'}t2, 42
+                li ${'$'}v0, 10
+                syscall
+            """
+        )
+        assertEquals(42, engine.regs[10])
+        assertEquals(0, engine.regs[26])
+    }
+
+    @Test
+    fun unalignedLoadStoreWord() {
+        val engine = run(
+            """
+            .data
+            buf: .word 0x11223344
+            .text
+            main:
+                la ${'$'}t0, buf
+                ulw ${'$'}t1, 1(${'$'}t0)
+                usw ${'$'}t1, 8(${'$'}t0)
+                lw ${'$'}t2, 8(${'$'}t0)
+                lwl ${'$'}t3, 3(${'$'}t0)
+                lwr ${'$'}t3, 0(${'$'}t0)
+                li ${'$'}v0, 10
+                syscall
+            """
+        )
+        assertEquals(0x00112233, engine.regs[9])
+        assertEquals(0x00112233, engine.regs[10])
+        assertEquals(0x11223344, engine.regs[11])
+    }
+
+    @Test
+    fun loadStoreDoublewordPair() {
+        val engine = run(
+            """
+            .data
+            q: .word 0x11111111, 0x22222222
+            .text
+            main:
+                la ${'$'}t0, q
+                ld ${'$'}t1, 0(${'$'}t0)
+                li ${'$'}v0, 10
+                syscall
+            """
+        )
+        assertEquals(0x11111111, engine.regs[9])
+        assertEquals(0x22222222, engine.regs[10])
+    }
+
+    @Test
+    fun pseudoSetRotateAbsRemainder() {
+        val engine = run(
+            """
+            .text
+            main:
+                li ${'$'}t0, 5
+                li ${'$'}t1, 3
+                seq ${'$'}t2, ${'$'}t0, 5
+                sne ${'$'}t3, ${'$'}t0, 5
+                sgt ${'$'}t4, ${'$'}t0, ${'$'}t1
+                sle ${'$'}t5, ${'$'}t0, 5
+                rol ${'$'}t6, ${'$'}t0, 1
+                ror ${'$'}t7, ${'$'}t0, 1
+                li ${'$'}s0, -8
+                abs ${'$'}s1, ${'$'}s0
+                negu ${'$'}s2, ${'$'}s0
+                rem ${'$'}s3, ${'$'}s0, ${'$'}t1
+                remu ${'$'}s4, ${'$'}s0, ${'$'}t1
+                li ${'$'}v0, 10
+                syscall
+            """
+        )
+        assertEquals(1, engine.regs[10])
+        assertEquals(0, engine.regs[11])
+        assertEquals(1, engine.regs[12])
+        assertEquals(1, engine.regs[13])
+        assertEquals(10, engine.regs[14])
+        assertEquals(0x80000002.toInt(), engine.regs[15])
+        assertEquals(8, engine.regs[17])
+        assertEquals(8, engine.regs[18])
+        assertEquals(-2, engine.regs[19])
+        assertEquals(2, engine.regs[20])
+    }
+
+    @Test
+    fun branchAndLinkSetsReturnAddress() {
+        val engine = run(
+            """
+            .text
+            main:
+                li ${'$'}t0, -1
+                bltzal ${'$'}t0, target
+                li ${'$'}t1, 99
+            target:
+                li ${'$'}v0, 10
+                syscall
+            """
+        )
+        assertEquals(0, engine.regs[9])
+        assertEquals(2, engine.regs[31])
     }
 }

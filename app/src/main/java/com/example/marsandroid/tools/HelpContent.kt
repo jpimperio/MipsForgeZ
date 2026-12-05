@@ -23,64 +23,61 @@ object HelpContent {
         Arithmetic / logic
           add   d, s, t    d = s + t            (trap on overflow)
           addu  d, s, t    d = s + t            (no overflow trap)
-          sub   d, s, t    d = s - t
+          sub   d, s, t    d = s - t            (trap on overflow)
           subu  d, s, t    d = s - t            (no overflow trap)
-          addi  d, s, imm  d = s + imm          (16-bit immediate)
+          addi  d, s, imm  d = s + imm          (16-bit immediate, overflow trap)
           addiu d, s, imm  d = s + imm          (no overflow trap)
-          and   d, s, t    bitwise AND
-          or    d, s, t    bitwise OR
-          xor   d, s, t    bitwise XOR
-          nor   d, s, t    bitwise NOR
+          and/or/xor/nor   bitwise operations
+          andi/ori/xori d, s, imm  zero-extended 16-bit immediate
           not   d, s       bitwise complement (d = ~s)
-          neg   d, s       negate (d = -s)
-          andi  d, s, imm  16-bit immediate AND
-          ori   d, s, imm  16-bit immediate OR
-          xori  d, s, imm  16-bit immediate XOR
-          sll   d, s, sh   shift left logical
-          srl   d, s, sh   shift right logical
-          sra   d, s, sh   shift right arithmetic
-          sllv  d, t, s    shift left by register
-          srlv  d, t, s    shift right logical by register
-          srav  d, t, s    shift right arithmetic by register
+          neg   d, s       negate (d = -s, overflow trap)
+          sll/srl/sra d, s, sh    shift (5-bit amount)
+          sllv/srlv/srav d, t, s  shift by register
           slt   d, s, t    d = (s < t) ? 1 : 0
           slti  d, s, imm  d = (s < imm) ? 1 : 0
           sltu  d, s, t    unsigned less-than
           sltiu d, s, imm  unsigned less-than immediate
+          lui   d, imm     load upper immediate (imm << 16)
+
+        Multiply / divide
           mult  s, t       HI:LO = s * t (signed)
           multu s, t       HI:LO = s * t (unsigned)
-          div   s, t       LO = s / t, HI = s % t (signed)
-          divu  s, t       LO = s / t, HI = s % t (unsigned)
-          mfhi  d          d = HI
-          mflo  d          d = LO
+          madd/maddu s, t  HI:LO += s * t
+          msub/msubu s, t  HI:LO -= s * t
+          div   s, t       LO = s / t, HI = s % t (signed; 0 divisor is a no-op)
+          divu  s, t       LO = s / t, HI = s % t (unsigned; 0 divisor is a no-op)
+          mfhi/mflo d      d = HI / LO
+          mthi/mtlo s      HI / LO = s
+          clo/clz d, s     count leading ones / zeros
 
         Data transfer
-          lw    t, off(b)  load word from memory
-          sw    t, off(b)  store word to memory
-          lb/lh t, off(b)  load byte / halfword (sign extended)
-          sb/sh t, off(b)  store byte / halfword
-          lui   t, imm     load upper immediate (imm << 16)
-          lwc1  ft, off(b) load float word
-          swc1  ft, off(b) store float word
+          lw/sw   t, off(b)   load / store word
+          lb/lbu  t, off(b)   load byte (signed / unsigned)
+          lh/lhu  t, off(b)   load halfword (signed / unsigned)
+          sb/sh   t, off(b)   store byte / halfword
+          ll/sc   t, off(b)   load-linked / store-conditional
+          lwl/lwr, swl/swr    unaligned word load / store
+          ld/sd   t, off(b)   load / store 64-bit pair (t, t+1)
+          lwc1/swc1 ft, off(b) load / store float word
+          ldc1/sdc1 ft, off(b) load / store double
 
         Branches and jumps
-          beq   s, t, L    branch if s == t
-          bne   s, t, L    branch if s != t
-          beqz  s, L       branch if s == 0
-          bnez  s, L       branch if s != 0
-          blez  s, L       branch if s <= 0
-          bgtz  s, L       branch if s > 0
-          bltz  s, L       branch if s < 0
-          bgez  s, L       branch if s >= 0
-          j     L          jump to label L
-          jal   L          jump and link (sets ${'$'}ra)
-          jr    s          jump to address in register s
-          jalr  d, s       jump and link to register s
+          beq/bne s, t, L  branch if s == t / s != t
+          blt/bgt/ble/bge s, t, L  signed comparisons
+          bgeu/bgtu/bleu/bltu s, t, L  unsigned comparisons
+          beqz/bnez s, L   branch if s == 0 / s != 0
+          blez/bgtz/bltz/bgez s, L  compare with zero
+          bgezal/bltzal s, L  link-and-branch (sets ${'$'}ra)
+          j/jal L          jump / jump and link (sets ${'$'}ra)
+          jr s             jump to address in register s
+          jalr d, s        jump and link to register s
 
         Floating point (coprocessor 1)
-          add.s/add.d, sub.s/sub.d, mul.s/mul.d, div.s/div.d
-          abs.s, neg.s, sqrt.s, mov.s and their .d forms
+          add/sub/mul/div/abs/neg/sqrt/mov .s and .d
           cvt.s.w, cvt.w.s, cvt.d.w, cvt.w.d, cvt.s.d, cvt.d.s
-          mfc1/mtc1  move between integer and float registers
+          floor/ceil/round/trunc .w.s and .w.d
+          movn/movz/movf/movt (GPR, .s and .d)
+          mfc1/mtc1 and mfc1.d/mtc1.d  move between integer and float registers
           c.eq.s, c.lt.s, c.le.s, c.eq.d, c.lt.d, c.le.d
           bc1t/bc1f  branch on a float condition flag
 
@@ -96,25 +93,60 @@ object HelpContent {
           mtc0  rt, rd     coprocessor 0 register rd = rt
           eret             return from exception (PC = EPC, clears STATUS.EXL)
           Registers: ${'$'}8 vaddr, ${'$'}12 status, ${'$'}13 cause, ${'$'}14 epc
+
+        Traps (raise exception cause 13 when the condition is true)
+          teq/tne   s, t      equal / not equal
+          tge/tgeu  s, t      signed / unsigned greater-or-equal
+          tlt/tltu  s, t      signed / unsigned less-than
+          The immediate forms (teqi, tnei, tgei, tgeiu, tlti, tltiu) compare
+          against a 16-bit immediate.
     """.trimIndent()
 
     val pseudo = """
         EXTENDED (PSEUDO) INSTRUCTIONS
         ==============================
 
-        Pseudo instructions are convenient shorthands. This simulator recognises:
+        Pseudo instructions are convenient shorthands. This simulator recognises
+        the full MARS pseudo-op set, including immediate forms.
 
+        Load / move
           li    d, imm     load immediate (32-bit constant)
           la    d, label   load address of a label into a register
           move  d, s       copy register s into register d
           nop              do nothing
-          mul   d, s, t    d = s * t (plain 32-bit multiply)
+
+        Arithmetic
+          abs   d, s       d = |s|
+          neg   d, s       d = -s (overflow trap); negu d, s (no trap)
+          subi  d, s, imm  d = s - imm (overflow trap); subiu (no trap)
+          mul   d, s, t    d = s * t, also updates HI:LO
+          mulu  d, s, t    unsigned product, updates HI:LO
+          mulo/mulou d, s, t  product, break (cause 9) on overflow
+          rem/remu d, s, t    remainder; register divisor 0 breaks (cause 9)
+          div/divu d, s, t    quotient; register divisor 0 breaks (cause 9)
+
+        Set (d = 1 or 0)
+          seq/sne d, s, t     equal / not equal
+          sge/sgeu d, s, t    greater-or-equal (signed / unsigned)
+          sgt/sgtu d, s, t    greater-than (signed / unsigned)
+          sle/sleu d, s, t    less-or-equal (signed / unsigned)
+
+        Rotate
+          rol/ror d, s, t     rotate by register; the immediate form takes 0-31
 
         Branch pseudo instructions
+          b     L          branch unconditionally
           blt   s, t, L    branch if s <  t
           bgt   s, t, L    branch if s >  t
           ble   s, t, L    branch if s <= t
           bge   s, t, L    branch if s >= t
+          bgeu/bgtu/bleu/bltu s, t, L  unsigned comparisons
+
+        Unaligned / 64-bit memory
+          ulh/ulhu t, off(b)  unaligned halfword (signed / unsigned)
+          ulw      t, off(b)  unaligned word
+          ush/usw  t, off(b)  unaligned halfword / word store
+          ld/sd    t, off(b)  load / store register pair (t, t+1)
 
         Register names
           ${'$'}zero ${'$'}at ${'$'}v0-${'$'}v1 ${'$'}a0-${'$'}a3 ${'$'}t0-${'$'}t9 ${'$'}s0-${'$'}s7
@@ -244,11 +276,16 @@ object HelpContent {
 
         Common causes
           Unknown/misspelled instruction or register name   (reserved instruction, 10)
-          Division by zero                                   (15)
-          break                                              (breakpoint, 9)
+          add/addi/sub/neg/subi signed overflow              (arithmetic overflow, 12)
+          A true trap condition (teq, tne, tge, tlt, ...)    (trap, 13)
+          break, mulo/mulou overflow, or a register-divisor 0
+          in the div/divu/rem/remu pseudo forms              (breakpoint, 9)
           Reading a value that was never written (defaults to 0 here)
           An unimplemented syscall number
           Requesting console input when none was provided
+
+        Note: as in MARS, the basic two-operand div/divu by zero does not raise an
+        exception; it leaves HI and LO unchanged.
     """.trimIndent()
 
     val macros = """
